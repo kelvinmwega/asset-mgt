@@ -20,13 +20,12 @@ const popupSurface =
  * Where a popup opened from `triggerRef` must portal so it stays inside an
  * enclosing Radix Dialog's layer (G9).
  *
- * The app's Dialog is `@radix-ui/react-dialog` 1.1.23, which bundles
- * dismissable-layer 1.1.19 and focus-scope 1.1.16, while Select, Popover and
- * DropdownMenu bundle 1.2.1 and 1.3.1. The two copies keep separate layer
- * stacks, so a panel portalled to `body` is "outside" the dialog: the dialog's
- * focus trap pulls focus back out of it and a click on an option dismisses the
- * dialog. Portalling into the dialog's own content node keeps both inside.
- * Read on open, in the callback, because the trigger is not mounted at render.
+ * A panel portalled to `body` is outside the modal. An open Select marks
+ * everything except its panel and that panel's ancestors `aria-hidden`
+ * (`hideOthers`), so from `body` it hides the dialog it was opened from.
+ * Portalled into the dialog's own content node, the dialog is an ancestor and
+ * stays exposed. Read on open, in the callback, because the trigger is not
+ * mounted at render.
  */
 function useDialogContainer<T extends HTMLElement>() {
   const triggerRef = React.useRef<T>(null);
@@ -42,11 +41,11 @@ function useDialogContainer<T extends HTMLElement>() {
 /**
  * While a popup is open, Escape closes it and nothing else (G9).
  *
- * With the layer stacks split (see `useDialogContainer`), the dialog's own
- * document-capture Escape listener is registered first and would close the
- * dialog before the popup saw the key. A window-capture listener runs ahead of
- * every document listener; marking the event handled makes both Radix layers
- * skip their dismiss, and the popup closes through its controlled state.
+ * The Combobox's inline picker is not a Radix layer, so the dialog's
+ * document-capture Escape listener would close the dialog before the picker
+ * saw the key. A window-capture listener runs ahead of every document
+ * listener; marking the event handled makes the Radix layers skip their
+ * dismiss, and the popup closes through its controlled state.
  */
 function useEscapeClosesFirst(open: boolean, close: () => void) {
   React.useEffect(() => {
