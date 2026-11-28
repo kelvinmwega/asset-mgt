@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
- * Middleware matcher probe — the negative control for the public-route gate.
- * T3 advisor condition 7 (2026-08-30).
+ * Proxy matcher probe — the negative control for the public-route gate.
+ * T3 advisor condition 7 (2026-08-30); exactly one gate across both manifests,
+ * condition C3 (2026-11-28, TECH-SPEC next16-dependency-refresh I1).
  *
- * WHY THIS EXISTS, given src/middleware.test.ts already guards the matcher.
+ * WHY THIS EXISTS, given src/proxy.test.ts already guards the matcher.
  *
  * That suite reads the matcher literal out of the source and compiles it with
  * plain `RegExp`. Two things are therefore invisible to it, and both change
@@ -19,11 +20,19 @@
  *      only in the safe direction today — but "today" is a Next version, not
  *      a guarantee.
  *
- * So this runs against the COMPILED artefact
- * (`.next/server/middleware-manifest.json`), after the build, and brute-forces
- * the short path space rather than asserting a curated list. A curated list
- * proves the paths someone thought of; the brute force is what closes the
- * class.
+ * So this runs against the COMPILED artefacts, after the build, and
+ * brute-forces the short path space rather than asserting a curated list. A
+ * curated list proves the paths someone thought of; the brute force is what
+ * closes the class.
+ *
+ * WHY BOTH MANIFESTS. Next 16 writes a Node-runtime `proxy.ts` to
+ * `functions-config-manifest.json` under `functions['/_middleware']`
+ * (`next/dist/build/index.js`, where `functionsConfigManifest.functions` is
+ * assigned), and an edge `middleware.ts` to `middleware-manifest.json`. A probe
+ * reading one of them passes whenever the gate has moved to the other, so it
+ * reads both: the edge manifest must hold no gate, and the Node manifest
+ * exactly one. A proxy with no `config.matcher` compiles to `^.*$`, which gates
+ * `/` and fails the brute force below.
  *
  * CI ordering matters and is why this is not a vitest test: .github/workflows
  * runs `pnpm test` BEFORE `pnpm build`, so at test time there is no manifest
@@ -35,7 +44,10 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-const MANIFEST = path.resolve("./.next/server/middleware-manifest.json");
+const SERVER_DIR = path.resolve("./.next/server");
+const EDGE_MANIFEST = path.join(SERVER_DIR, "middleware-manifest.json");
+const NODE_MANIFEST = path.join(SERVER_DIR, "functions-config-manifest.json");
+const GATE_KEY = "/_middleware";
 
 /**
  * Deliberately hostile: path separators, the dot that anchors `favicon\.ico`,
@@ -87,29 +99,57 @@ const MUST_STAY_GATED = [
   "/og.png",
 ];
 
-function loadMatcher() {
-  let manifest;
+/** A missing or unparseable manifest is a failure, never an empty gate list. */
+function readManifest(file) {
   try {
-    manifest = JSON.parse(readFileSync(MANIFEST, "utf8"));
+    return JSON.parse(readFileSync(file, "utf8"));
   } catch (error) {
     throw new Error(
-      `Cannot read ${MANIFEST}. Run \`pnpm build\` first.\n${error.message}`,
+      `Cannot read ${file}. Run \`pnpm build\` first.\n${error.message}`,
     );
   }
+}
 
-  const entries = Object.values(manifest.middleware ?? {});
-  if (entries.length !== 1) {
+function loadMatcher() {
+  const edge = readManifest(EDGE_MANIFEST);
+  if (edge.middleware === null || typeof edge.middleware !== "object") {
     throw new Error(
-      `Expected exactly one middleware entry, found ${entries.length}. ` +
-        `A second middleware changes the gate; review before widening this probe.`,
+      `${EDGE_MANIFEST} has no \`middleware\` object; Next changed its shape. ` +
+        `Re-derive this probe against a real build before trusting it.`,
+    );
+  }
+  const edgeGates = Object.keys(edge.middleware);
+  if (edgeGates.length !== 0) {
+    throw new Error(
+      `Expected no edge middleware, found ${edgeGates.length} ` +
+        `(${edgeGates.join(", ")}). The gate is src/proxy.ts on the Node ` +
+        `runtime; a middleware.ts or an edge runtime moved it out of reach of ` +
+        `this probe's Node manifest.`,
     );
   }
 
-  const matchers = entries[0].matchers ?? [];
+  const node = readManifest(NODE_MANIFEST);
+  const functions = node.functions ?? {};
+  if (!Object.hasOwn(functions, GATE_KEY)) {
+    throw new Error(
+      `Expected exactly one proxy entry, functions['${GATE_KEY}'], in ` +
+        `${NODE_MANIFEST}; found none. Either src/proxy.ts is gone or Next ` +
+        `changed where it records the proxy.`,
+    );
+  }
+
+  const gate = functions[GATE_KEY];
+  if (gate.runtime !== "nodejs") {
+    throw new Error(
+      `Expected the proxy on runtime "nodejs", found ${JSON.stringify(gate.runtime)}.`,
+    );
+  }
+
+  const matchers = gate.matchers ?? [];
   if (matchers.length !== 1) {
     throw new Error(
       `Expected exactly one compiled matcher, found ${matchers.length}. ` +
-        `src/middleware.ts declares one; more means something is generating them.`,
+        `src/proxy.ts declares one; more means something is generating them.`,
     );
   }
 
@@ -188,8 +228,9 @@ function main() {
   }
 
   console.log(
-    `matcher-probe: ok — ${probed} paths probed, "/" is the only public one; ` +
-      `${EXPECTED_PUBLIC.length} exemptions and ${MUST_STAY_GATED.length} gated routes verified.`,
+    `matcher-probe: ok — one Node proxy, no edge middleware; ${probed} paths ` +
+      `probed, "/" is the only public one; ${EXPECTED_PUBLIC.length} exemptions ` +
+      `and ${MUST_STAY_GATED.length} gated routes verified.`,
   );
 }
 
