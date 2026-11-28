@@ -32,7 +32,8 @@
  * reading one of them passes whenever the gate has moved to the other, so it
  * reads both: the edge manifest must hold no gate, and the Node manifest
  * exactly one. A proxy with no `config.matcher` compiles to `^.*$`, which gates
- * `/` and fails the brute force below.
+ * `/` and every exemption, so the `/`-must-be-public and exemption checks below
+ * fail. The brute force, which looks for extra public paths, finds none.
  *
  * CI ordering matters and is why this is not a vitest test: .github/workflows
  * runs `pnpm test` BEFORE `pnpm build`, so at test time there is no manifest

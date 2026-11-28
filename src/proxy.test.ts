@@ -30,10 +30,10 @@ let authConfig: typeof AuthConfig;
  * Fresh modules and a known environment before every case, because env()
  * caches its first parse for the life of the module: without
  * `vi.resetModules()` the first case to call it would pin AUTH_SECRET's
- * presence or absence for every case after it. The other three variables env()
- * demands are populated so that each case turns on AUTH_SECRET alone, and
- * `vi.unstubAllEnvs()` restores a variable that started absent by deleting it
- * (testing/restore-env-by-delete).
+ * presence or absence for every case after it. The other variables env()
+ * demands (OTHER_VARS) are populated so that each case turns on AUTH_SECRET
+ * alone, and `vi.unstubAllEnvs()` restores a variable that started absent by
+ * deleting it (testing/restore-env-by-delete).
  */
 beforeEach(async () => {
   for (const [name, value] of Object.entries(OTHER_VARS)) {
@@ -130,7 +130,7 @@ describe("proxy import graph", () => {
 
 /**
  * src/proxy.ts imports next-auth, which cannot be imported under vitest (see
- * src/auth.proxy.ts), so the two facts below have no runtime seam and are read
+ * src/auth.proxy.ts), so the facts below have no runtime seam and are read
  * from the source. Comments are stripped first, and finding that out cost a
  * red test: the docblocks explain why the eager `NextAuth(authConfig)` form was
  * replaced, and the negative assertion matched the explanation.
@@ -158,8 +158,9 @@ describe("proxy source shape", () => {
   /**
    * The import-graph test above loads src/auth.proxy.ts, not src/proxy.ts, so
    * an import added to the proxy itself would pass it. This pins the proxy's
-   * own imports to the two it needs, counting side-effect imports, dynamic
-   * `import()` and `export … from` re-exports wherever they sit on a line.
+   * own imports to the list asserted below, counting side-effect imports,
+   * dynamic `import()` and `export … from` re-exports wherever they sit on a
+   * line.
    */
   it("imports exactly next-auth and @/auth.proxy", () => {
     const specifiers = [
