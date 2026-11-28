@@ -1,6 +1,6 @@
 # ADR-003 — Auth gate on the Node proxy; env carve-out retired; Node major bounded at 26
 
-- **Status:** proposed. It is accepted when US-001 (`next16-dependency-refresh`) merges. The operator approved the design on 2026-11-28 (gate 1).
+- **Status:** accepted, by the merge of US-001 (`next16-dependency-refresh`), which implements it. Proposed 2026-11-28, when the operator approved the design (gate 1).
 - **Date:** 2026-11-28
 - **Tier:** T3: the auth gate's runtime and secret path, PII residency, and the supply chain.
   - Advisor ruling, 2026-11-28: **GO-WITH-CONDITIONS**, G1 and S1, conditions C1–C10. C10 was later overruled by the operator, 2026-11-28; see Conditions.

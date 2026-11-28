@@ -1,8 +1,8 @@
 // @vitest-environment node
 //
-// /signin is the one page outside the middleware matcher, so nothing upstream
-// bounces an already-authenticated visitor off it — the page must do it itself,
-// or a verified magic link lands on the sign-in form (the AM-01 redirect bug).
+// /signin sits outside the proxy matcher, so nothing upstream bounces an
+// already-authenticated visitor off it — the page must do it itself, or a
+// verified magic link lands on the sign-in form (the AM-01 redirect bug).
 //
 // The guard cannot be a bare session check: src/app/page.tsx redirects a
 // DEACTIVATED user holding a still-valid JWT to /signin, so "has session →

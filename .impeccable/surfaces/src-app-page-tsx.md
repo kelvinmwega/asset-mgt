@@ -2,7 +2,7 @@
 version: 1
 slug: "src-app-page-tsx"
 primary_target: "src/app/page.tsx"
-related_targets: ["src/middleware.ts"]
+related_targets: ["src/proxy.ts"]
 ---
 
 # Surface brief — adopter-facing page (`/`)
@@ -23,8 +23,8 @@ A meaningful share arrive on a phone, on patchy mobile data.
 
 ## Proof and content
 
-Verifiable evidence only: the running deployment; the docs trail (two ADRs,
-per-feature designs, four retros, a runbook); real-Postgres integration tests,
+Verifiable evidence only: the running deployment; the docs trail (ADRs,
+per-feature designs, retros, a runbook); real-Postgres integration tests,
 an env-free CI build; AGPL-3.0.
 
 **Never stated:** stars, forks, users, testimonials, benchmarks, uptime,

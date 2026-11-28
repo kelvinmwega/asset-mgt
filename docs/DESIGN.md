@@ -6,26 +6,26 @@
 
 ## Rendering and deployment mode (stated up front)
 
-**Dynamic SSR** Next.js 15 App Router on **Vercel serverless functions pinned to `fra1`**. This is an authenticated CRUD app — _not_ static export. The PWA is a manifest + service worker over the dynamic app, never `output: 'export'`. Every decision below assumes this mode.
+**Dynamic SSR** Next.js 16 App Router on **Vercel serverless functions pinned to `fra1`**. This is an authenticated CRUD app — _not_ static export. The PWA is a manifest + service worker over the dynamic app, never `output: 'export'`. Every decision below assumes this mode.
 
 ## Stack
 
 | Concern  | Choice                                                                                                                                                                                                                                                    |
 | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Hosting  | Vercel (Hobby — ToS risk accepted, brief v1.1); prod on `main`, preview per PR                                                                                                                                                                            |
-| App      | Next.js 15 App Router, TypeScript strict; mutations via server actions / route handlers only                                                                                                                                                              |
+| App      | Next.js 16 App Router, TypeScript strict; mutations via server actions / route handlers only                                                                                                                                                              |
 | Database | Neon Postgres `eu-central-1` via Vercel Marketplace, **pooled connection string**                                                                                                                                                                         |
 | ORM      | Prisma; lazy-init `globalThis` singleton, plain instance (**never a JS Proxy wrapper**)                                                                                                                                                                   |
-| Auth     | Auth.js v5, Resend magic-link (SSO if client IdP materialises); **JWT sessions**; split config — edge-safe `auth.config.ts` for middleware, full `auth.ts` + Prisma adapter for Node                                                                      |
+| Auth     | Auth.js v5, Resend magic-link (SSO if client IdP materialises); **JWT sessions**; split config — Prisma-free `auth.config.ts` for the Node-runtime `proxy.ts` gate (ADR-003), full `auth.ts` + Prisma adapter for the app                                 |
 | UI       | Tailwind v4 (CSS-first, no `tailwind.config.ts`) + shadcn/ui — hand-write `components.json` and `lib/utils.ts` (LEARNINGS §Next.js)                                                                                                                       |
 | Tests    | Vitest + RTL co-located; real-DB integration via local Docker Postgres + GH Actions service container, `skipIf`-on-`TEST_DATABASE_URL`; pin the same Postgres major as the Neon project                                                                   |
 | Tooling  | pnpm (`packageManager` pinned, Node via `engines` + `.nvmrc`), ESLint 10 flat, Prettier, Husky + lint-staged **plus full-repo lint/typecheck in CI** (scope-gap rule), conventional commits                                                               |
-| CI       | GitHub Actions: lint, typecheck, full test suite (incl. real-DB) as a **required check under branch protection** on `main`                                                                                                                                |
+| CI       | GitHub Actions: lint, typecheck, full test suite (incl. real-DB), env-free build, then the compiled-matcher probe and the gate smoke against that build, as a **required check under branch protection** on `main`                                        |
 | IaC      | None (approved deviation). Config as repo artefacts: `vercel.json` pins `fra1`, `.env.example` enumerates every var, `docs/RUNBOOK.md` records manual provisioning (moved out of the README when the repo went public). The runbook substitutes for state |
 
 ## Security constraints the skeleton must honour (advisor, T3)
 
-1. **Middleware authenticates; it never authorises.** Deny-by-default matcher (only auth routes + static assets open). Roles are read from the DB inside every mutating action/handler — never trusted from the JWT (also what makes AM-01's "role changeable without redeploy" AC true).
+1. **The proxy authenticates; it never authorises.** `src/proxy.ts` runs on the Node runtime (ADR-003) with a deny-by-default matcher, whose public set is the one `scripts/matcher-probe.mjs` asserts against the compiled build. Roles are read from the DB inside every mutating action/handler — never trusted from the JWT (also what makes AM-01's "role changeable without redeploy" AC true).
 2. **One authorisation chokepoint:** `requireRole(...)` as the first statement of every mutating server action and route handler — greppable, so the AM-01 review can verify coverage mechanically.
 3. **No open signup.** Magic links issue only for provisioned emails; unknown email → generic failure. Staff are seeded, not self-registered.
 4. `server-only` imports in db/auth/env modules; secrets only in Vercel env vars + gitignored `.env`; `AUTH_SECRET` never committed; `.env.example` placeholders only.

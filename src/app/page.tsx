@@ -14,8 +14,8 @@ import { StatusChip } from "@/components/ui/status-chip";
  *
  * This route lives OUTSIDE the (app) group on purpose. It reads no session and
  * calls no `auth()`, so it adds no authorisation surface at all: the one
- * security change it needs is the middleware matcher opening `/`, guarded in
- * src/middleware.test.ts. A signed-in visitor landing here is not redirected —
+ * security change it needs is the proxy matcher opening `/`, guarded in
+ * src/proxy.test.ts. A signed-in visitor landing here is not redirected —
  * the masthead's "Open the register" link is their way through, and that is
  * cheaper than a session read on the one page that must work for strangers.
  *
@@ -117,7 +117,7 @@ const INVARIANTS: { rule: string; mechanism: string }[] = [
   {
     rule: "Roles come from the database, never the token.",
     mechanism:
-      "requireRole() is the first statement of every mutating server action and route handler. Middleware authenticates and never authorises.",
+      "requireRole() is the first statement of every mutating server action and route handler. The proxy authenticates and never authorises.",
   },
   {
     rule: "Read-only staff are shown no person data.",
