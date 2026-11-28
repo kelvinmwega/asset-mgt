@@ -3,7 +3,7 @@
 - **Status:** proposed. It is accepted when US-001 (`next16-dependency-refresh`) merges. The operator approved the design on 2026-11-28 (gate 1).
 - **Date:** 2026-11-28
 - **Tier:** T3: the auth gate's runtime and secret path, PII residency, and the supply chain.
-  - Advisor ruling, 2026-11-28: **GO-WITH-CONDITIONS**, G1 and S1, conditions C1–C10.
+  - Advisor ruling, 2026-11-28: **GO-WITH-CONDITIONS**, G1 and S1, conditions C1–C10. C10 was later overruled by the operator, 2026-11-28; see Conditions.
   - The Node major is an **operator overrule** of the advisor's preference, recorded under Decision.
 - **Amends:** ADR-001, in three places:
   - "Next.js 15";
@@ -100,4 +100,4 @@ The full text, red-proofs and scope are in TECH-SPEC §5: cross-cutting conditio
 - [ ] **C7** — a test asserts that every `uses:` in every `.github/workflows/*.yml` is pinned to a 40-hex SHA with a `# vX.Y.Z` comment; a tag ref turns it red. `.github/dependabot.yml` covers `github-actions`.
 - [ ] **C8** — before merge, the PR body records where the proxy executes, from a platform-owned source on the preview deployment, with today's edge middleware as the control. Any region other than `fra1` blocks the merge until the region is pinned or the DPA note is reviewed.
 - [ ] **C9** — a test asserts that `.nvmrc`, a bounded `engines.node` (`26.x`), the `@types/node` caret major and `process.versions.node` all name major 26; `">=26"` turns it red. The PR body records production's Node major before merge. After promote, `/health` `runtime` starts with `v26.`.
-- [ ] **C10** — the backup hotfix is on `main` before this PR merges, and this PR's diff does not touch `.github/workflows/backup.yml`.
+- [ ] **C10** — _(operator overrule, 2026-11-28. The advisor's original wording: the backup hotfix is on `main` before this PR merges, and this PR's diff does not touch `backup.yml`.)_ This PR's only change to `.github/workflows/backup.yml` is SHA-pinning its `uses:` lines. The workflow stays disabled until #48, and the overrule is recorded in the PR body.
