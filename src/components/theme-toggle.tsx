@@ -24,9 +24,8 @@ import { Button } from "@/components/ui/button";
  * `theme` is undefined on the server and on the first client render, so
  * branching the icon on it directly renders one glyph on the server and
  * another after hydration. Rendering the neutral System icon until mounted
- * keeps both passes identical. Note this sets state in an effect deliberately
- * — it is a mount latch, which react-hooks 7's `set-state-in-effect` cannot
- * tell from the state reset it rejects, so that one line carries a disable.
+ * keeps both passes identical. Note this sets state in an effect deliberately:
+ * it is a mount latch.
  */
 const ORDER = ["light", "dark", "system"] as const;
 
