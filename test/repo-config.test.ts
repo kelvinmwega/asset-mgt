@@ -439,6 +439,10 @@ describe("I4 — every GitHub Action is SHA-pinned (C7)", () => {
   it.each([
     ["a step's first key", PINNED],
     ["a later key", `        uses: actions/upload-artifact@${SHA} # v7.0.2`],
+    [
+      "a SHA holding every hex digit",
+      `      - uses: actions/checkout@${"0123456789abcdef".repeat(3).slice(0, 40)} # v7.0.1`,
+    ],
   ])("reads %s as a pin", (_label, line) => {
     expect(readPin(line)).toBeDefined();
   });
@@ -447,6 +451,15 @@ describe("I4 — every GitHub Action is SHA-pinned (C7)", () => {
     ["a tag", "      - uses: actions/checkout@v7.0.1 # v7.0.1"],
     ["a branch", "      - uses: actions/checkout@main # v7.0.1"],
     ["a short SHA", `      - uses: actions/checkout@${SHA.slice(1)} # v7.0.1`],
+    [
+      "a 40-char non-hex ref",
+      `      - uses: actions/checkout@${"g".repeat(40)} # v7.0.1`,
+    ],
+    ["a 41-char hex ref", `      - uses: actions/checkout@${SHA}0 # v7.0.1`],
+    [
+      "an uppercase-hex SHA",
+      `      - uses: actions/checkout@${SHA.toUpperCase()} # v7.0.1`,
+    ],
     ["no version comment", `      - uses: actions/checkout@${SHA}`],
     ["a major-only comment", `      - uses: actions/checkout@${SHA} # v7`],
     ["no owner", `      - uses: checkout@${SHA} # v7.0.1`],
