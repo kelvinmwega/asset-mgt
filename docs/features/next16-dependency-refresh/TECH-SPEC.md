@@ -13,7 +13,7 @@
 **Slug:** `next16-dependency-refresh`
 **Source:** ad-hoc — upgrade Next.js to the latest 16.x and every other dependency to latest (TypeScript held at 6, Postgres at 17), move the runtime to Node 26, resolve every open Dependabot alert, and include the CI workflow and CI dependency updates; one user story only, US-001 (operator, 2026-11-28)
 **Tier:** T3 — moves the deny-by-default auth gate from edge `middleware.ts` to Node `proxy.ts`, retires a CLAUDE.md env carve-out, and replaces the framework and runtime under Auth.js
-**Advisor consult:** 2026-11-28 — GO-WITH-CONDITIONS: G1 (Node proxy) and S1 (secret via `env()`), conditions C1–C10, ADR required. Node 26 was chosen by the operator over the advisor's preference for 24 (§ 4 N).
+**Advisor consult:** 2026-11-28 — GO-WITH-CONDITIONS: G1 (Node proxy) and S1 (secret via `env()`), conditions C1–C10, ADR required. Node 26 was chosen by the operator over the advisor's preference for 24 (§ 4 N). C10 was later overruled by the operator, 2026-11-28 (§ 5).
 **Solution sketch:** `docs/intake/asset-mgt/SOLUTION.md`
 **ADRs:** [ADR-003](../../adr/ADR-003-node-proxy-auth-gate.md) — auth gate on the Node proxy; env carve-out retired; Node major bounded at 26 (proposed; accepted on US-001 merge)
 **Supersedes:** —
@@ -56,7 +56,7 @@ The repository is public, and 47 Dependabot alerts are open against `main`: 6 cr
   - Both auth entrypoints keep the lazy `NextAuth(() => …)` form (lesson `nextjs/nextauth-lazy-config`).
 - **Sessions survive.** `next-auth` stays `5.0.0-beta.32`, the latest v5, which already peers on `next ^16`. The JWE format, cookie, salt and secret are unchanged.
 - **The env-free build stays green in CI**, and the CI check name `ci` stays: it is the required status check on `main`.
-- **Precursor — must merge first (C10):** a separate T3 hotfix to `backup.yml`, tracked outside this spec (§ 9). This story does not modify `backup.yml`; the hotfix SHA-pins its Actions, which C7's scan of every workflow then holds.
+- **Backup workflow (C10, as overruled 2026-11-28):** the `backup.yml` rework is deferred to #48, together with the Prisma upgrade, and the workflow stays **disabled** until then. US-001 changes `backup.yml` only to SHA-pin its `uses:` lines, which changes no behaviour, so C7's scan of every workflow holds.
 - **Read off the repo, not from defaults:**
   - `next.config.ts` is `{}`, so a Turbopack-default build is safe.
   - The app has no `next/image`, no parallel routes and no `runtime` exports.
@@ -132,7 +132,7 @@ No external contract. These internal seams move: `src/middleware.ts` → `src/pr
 ### Migration and rollout
 
 1. **Before merge.**
-   - The backup hotfix has merged (C10).
+   - `backup.yml` is still disabled, and this PR changes it only by SHA-pinning its `uses:` lines (C10, as overruled).
    - The PR body records production's **current** Node major, from the last production build log (C9).
    - It records the proxy's execution region, from the preview deployment's platform listing, with today's edge middleware as the control (C8).
    - It records zero hits for the build-artefact secret grep (C5).
@@ -207,8 +207,14 @@ Contested choices recorded as ADRs: **ADR-003** — auth gate on the Node proxy;
   - No rotation.
 - **Advisor ruling (2026-11-28):** GO-WITH-CONDITIONS — G1, S1, ADR-003 required. Each condition lands as a § 6 invariant or a US-001 criterion, never as a separate list:
   - **Cross-cutting, → § 6:** C3 one gate across both manifests; C4 the post-build gate smoke; C6 caret-ceilinged overrides; C7 SHA-pinned Actions in every workflow; C9 one bounded Node major everywhere.
-  - **Story-specific, → US-001:** C1 secret path through the real `env()`; C2 lazy form and a Prisma-free import graph; C5 no secret in build artefacts; C8 residency settled pre-merge; C10 the backup hotfix merges first.
+  - **Story-specific, → US-001:** C1 secret path through the real `env()`; C2 lazy form and a Prisma-free import graph; C5 no secret in build artefacts; C8 residency settled pre-merge; C10 `backup.yml` stays disabled and gets SHA pins only (as overruled, below).
   - **Operator overrule, recorded:** Node 26 instead of the advisor's preferred 24, for the reasons in § 4 N. C9 is major-agnostic and binds `26`.
+  - **Operator overrule of C10, recorded 2026-11-28.**
+    - The advisor's C10 put a backup hotfix on `main` before US-001, and kept `backup.yml` out of US-001's diff entirely.
+    - The operator deferred the backup rework to #48, with the Prisma upgrade.
+    - C10's urgency rested on the workflow running. It is disabled, with no stored artifacts.
+    - Holding US-001 for #48 would leave the critical `next` advisories live for the whole of the DB work.
+    - US-001 therefore SHA-pins `backup.yml`'s `uses:` lines and changes nothing else, so I4 stays whole.
   - **Residual risk, accepted:**
     - Vercel's injection of `AUTH_SECRET` into the proxy is proved only after promote.
     - Rollback re-exposes the critical `next` advisories.
@@ -250,11 +256,11 @@ Testable statements that hold across **every** story in § 7. `/ship` inherits e
 
 Each story is buildable by `/ship … story: <id>` without further clarification: one tier, testable criteria, explicit dependencies, sized to one plan page. Ids continue the project's own sequence — allocated with `story-ids.mjs`, never guessed, because the backlog marker is per id across the whole repository. A story with a user-visible surface is flagged in its Notes with `→ /design before /ship`; this spec designs no screen.
 
-| ID     | Story                                                                        | Tier | Depends on          | Status |
-| ------ | ---------------------------------------------------------------------------- | ---- | ------------------- | ------ |
-| US-001 | Next 16, Node 26, every dependency current and every Dependabot alert closed | T3   | backup hotfix (C10) | Todo   |
+| ID     | Story                                                                        | Tier | Depends on | Status |
+| ------ | ---------------------------------------------------------------------------- | ---- | ---------- | ------ |
+| US-001 | Next 16, Node 26, every dependency current and every Dependabot alert closed | T3   | —          | Todo   |
 
-**Waves:** A = US-001, run after the backup hotfix merges. That hotfix is a separate T3 precursor outside this spec (§ 9).
+**Waves:** A = US-001. `backup.yml` stays disabled until #48 (§ 9), and that does not gate this wave (C10, as overruled).
 
 ---
 
@@ -315,7 +321,10 @@ Each story is buildable by `/ship … story: <id>` without further clarification
   - `.github/dependabot.yml` covers `github-actions` (weekly, grouped).
   - The matcher probe is re-pointed (I1), and the gate smoke step is added (I2).
   - The job's id and display name stay `ci`.
-- [ ] **C10 — the backup hotfix comes first.** This PR's diff does not touch `.github/workflows/backup.yml`, and I4's all-workflows scan is green because the backup hotfix pinned it first.
+- [ ] **C10 — `backup.yml` stays disabled and gets SHA pins only** (operator overrule, 2026-11-28, of "backup hotfix first").
+  - This PR's only change to `.github/workflows/backup.yml` is SHA-pinning its `uses:` lines (`actions/upload-artifact` → v7.0.2), so I4's all-workflows scan is green. The file's diff touches no other line.
+  - After merge, the workflow's state is still disabled (`gh api …/actions/workflows`).
+  - The PR body records the overrule against the advisor's original wording.
 - [ ] CI is fully green: lint, typecheck, unit plus real-DB tests on Node 26, the env-free build, the probe and the smoke. The time-zone suites pass, and are not skipped.
 
 - [ ] Docs are updated:
@@ -326,11 +335,11 @@ Each story is buildable by `/ship … story: <id>` without further clarification
 - [ ] Every condition C1–C10 is answered one by one in the PR body. Every guard a condition names is red-proved by deleting the production line it defends (CLAUDE.md §Process).
 - [ ] The post-promote checks run in the § 3 rollout order, and are recorded on the PR.
 
-**Out of scope for this story:** Prisma 7 and its driver-adapter migration; pnpm 11/12; any Postgres major change; any edit to `backup.yml` (that is the hotfix);
+**Out of scope for this story:** Prisma 7 and its driver-adapter migration; pnpm 11/12; any Postgres major change; any change to `backup.yml` beyond its SHA pins (that is #48);
 enabling React Compiler or Cache Components "while we're here" (the Next 16 checklist warns against it); `next/image` configuration;
 making `/health` public or a liveness probe; the AM-06 PWA.
 
-**Dependencies:** the backup hotfix, merged first (C10); the operator's Vercel access, for the C8 region evidence and the current-Node build log;
+**Dependencies:** the operator's Vercel access, for the C8 region evidence and the current-Node build log;
 local Node ≥ 26, since `jsdom` 31 and `vitest` 5 require it (the operator's local Node is 24.14 today); local Docker Postgres 17 for the real-DB suite.
 
 **Notes:** Size: a large single story, by the operator's decision; the advisor found no concrete hazard in keeping it whole, and the six bisectable commits in § 3 are the plan's task spine.
@@ -377,8 +386,8 @@ These are the checks that prove the whole change. No single criterion proves it 
 
 ## 9. Out of scope
 
-- **The `backup.yml` hotfix.** A separate T3 change, tracked by the operator outside this spec. It must be on `main` before US-001 merges (C10), and it SHA-pins that workflow's Actions so I4 holds across all workflows.
-- **Prisma 7.** Driver adapters and `prisma.config.ts`. It needs its own ADR and touches the AM-10 advisory-lock connection pinning; until then, Prisma stays on major 6 (CLAUDE.md).
+- **The `backup.yml` rework**, tracked in #48 together with the Prisma upgrade: encrypted dumps, a digest-pinned image, a restore drill and a staleness alert. The workflow stays disabled until then, and US-001 only SHA-pins it (C10, as overruled).
+- **Prisma 7.** Driver adapters and `prisma.config.ts`. It needs its own ADR and touches the AM-10 advisory-lock connection pinning; until then, Prisma stays on major 6 (CLAUDE.md). Tracked in #48.
 - **pnpm 11/12**, and **any Postgres major change.** Postgres is coupled to Neon and to `pg_dump`.
 - **React Compiler and Cache Components.** The Next 16 checklist warns against enabling them merely to complete an upgrade.
 - **Pinning `scripts/import-assets.ts` to one connection** (AM-10 `DESIGN.md` §8). Unrelated, and tracked there.
