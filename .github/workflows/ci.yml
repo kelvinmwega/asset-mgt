@@ -31,9 +31,9 @@ jobs:
       # Enables the real-DB integration tests (skipIf pattern).
       TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/asset_mgt_test
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -44,11 +44,18 @@ jobs:
       # Build runs with no app env populated — this is the standing proof of
       # the lazy-env rule (build must succeed with nothing configured).
       - run: pnpm build
-      # Must follow the build: this probes the COMPILED middleware matcher in
-      # .next/server/middleware-manifest.json, which does not exist at
-      # `pnpm test` time. It is the negative control on the public-route gate —
+      # Must follow the build: this probes the COMPILED proxy matcher in the
+      # .next/server manifests, which do not exist at `pnpm test` time. It is
+      # the negative control on the public-route gate —
       # brute-forcing the short path space to prove `/` is the only path that
       # bypasses authentication. Catches what a source-level assertion cannot:
       # a basePath being added, or Next changing how it compiles matchers.
       # T3 advisor condition 7, 2026-08-30.
       - run: pnpm matcher:probe
+      # Must follow the build: boots `next start` on it and drives the gate
+      # over HTTP, the end-to-end proof of its code path (advisor condition C4,
+      # 2026-11-28). No env is set here on purpose. The script generates its
+      # throwaway values per run and hands them to the server alone, so no
+      # other step sees them and the log never prints them;
+      # test/repo-config.test.ts refuses any of them named in this file.
+      - run: pnpm gate:smoke
