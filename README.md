@@ -26,7 +26,7 @@ deployed on Vercel + Neon.
 
 ## Quickstart
 
-Prereqs: Node 22 (`.nvmrc`), pnpm (version pinned in `package.json`
+Prereqs: Node 26 (`.nvmrc`), pnpm (version pinned in `package.json`
 `packageManager`), Docker.
 
 ```sh

@@ -40,7 +40,7 @@ const STEPS: Step[] = [
     id: "clone",
     name: "Clone",
     lines: [`git clone ${REPO}`],
-    caption: "Node 22 and pnpm, both versions pinned in the repo.",
+    caption: "Node 26 and pnpm, both versions pinned in the repo.",
   },
   {
     id: "install",

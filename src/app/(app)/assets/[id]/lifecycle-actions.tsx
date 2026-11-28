@@ -212,6 +212,7 @@ function MoreMenu({
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
+      {/* eslint-disable-next-line react-hooks/refs -- dialogFor only passes the ref object on as a prop; useDialogRun reads .current in onCloseAutoFocus, never in render */}
       {moves.map((move) =>
         dialogFor(move, {
           open: chosen === move,

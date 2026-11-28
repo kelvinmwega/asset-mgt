@@ -37,6 +37,7 @@ export function useViewerTimeZone(): string | undefined {
     // place rather than producing a formatter that throws on every row.
     const resolved = Intl.DateTimeFormat().resolvedOptions().timeZone;
     if (resolved) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the zone lands after mount so the first client render matches the server's, see the docblock
       setTimeZone(resolved);
     }
   }, []);

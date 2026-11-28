@@ -25,7 +25,8 @@ import { Button } from "@/components/ui/button";
  * branching the icon on it directly renders one glyph on the server and
  * another after hydration. Rendering the neutral System icon until mounted
  * keeps both passes identical. Note this sets state in an effect deliberately
- * — it is a mount latch, not the state-reset-in-effect pattern lint rejects.
+ * — it is a mount latch, which react-hooks 7's `set-state-in-effect` cannot
+ * tell from the state reset it rejects, so that one line carries a disable.
  */
 const ORDER = ["light", "dark", "system"] as const;
 
@@ -40,6 +41,7 @@ export function ThemeToggle() {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- mount latch: the first client render must match the server's, see the docblock
     setMounted(true);
   }, []);
 

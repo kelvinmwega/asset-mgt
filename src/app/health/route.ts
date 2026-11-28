@@ -11,6 +11,7 @@ export function GET() {
   return NextResponse.json({
     service: packageJson.name,
     version: packageJson.version,
+    runtime: process.version,
     commit: process.env.VERCEL_GIT_COMMIT_SHA ?? null,
     region: process.env.VERCEL_REGION ?? null,
     time: new Date().toISOString(),
