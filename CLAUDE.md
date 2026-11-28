@@ -19,9 +19,18 @@ disagree) · Stories: `docs/intake/asset-mgt/PRD.md`.
   module top level anywhere — `pnpm build` must succeed with zero env
   populated (CI proves this every run). Optional Vercel platform metadata may
   be read inline with a null fallback.
-  **Required config has no exception: it is read through `env()` everywhere,
-  the auth gate included.** The gate is `src/proxy.ts` on the Node runtime,
-  and its secret arrives as `env().AUTH_SECRET` through `proxyAuthConfig()` in
+  **Required config in the app (everything Next builds, under `src/`) has no
+  exception: it is read through `env()`, the auth gate included.** The CLIs
+  under `scripts/` are not the app and read their own variables from
+  `process.env`, because `env()` parses the app's auth variables
+  (`AUTH_SECRET`, `AUTH_RESEND_KEY`, `AUTH_EMAIL_FROM`), which no CLI has any
+  business requiring: `db:import`, `db:seed` and `db:seed:reference` read
+  theirs inside `main()` at call time, and `migrate-if-production.sh` reads
+  `MIGRATE_DATABASE_URL` and `DATABASE_URL` from the build shell, which
+  `scripts/vercel-build.sh` runs before `next build`. Do not route a CLI
+  through `env()`: it would then refuse to run without the app's auth
+  secrets. The gate is `src/proxy.ts` on the Node runtime, and its secret
+  arrives as `env().AUTH_SECRET` through `proxyAuthConfig()` in
   `src/auth.proxy.ts` (ADR-003). The edge-runtime carve-out that once allowed
   a literal `process.env.AUTH_SECRET` in `src/middleware.ts`, because the edge
   could not host `env()`, is retired; reintroducing edge middleware does not
