@@ -285,3 +285,5 @@ Overspend: none
 No post-wave round ran
 
 Operator decision (2026-11-28T23:26:54Z): Approved the plan with three deviations from TECH-SPEC section 3's commit grouping: the matcher probe re-pointed with the gate in task 2, test/repo-config.test.ts built guard by guard (I5 task 3, I3 task 5, I4 task 6), and the spec's sixth commit split into CI-and-guards and docs — matcher:probe is not left red between commits, and each guard is red-proved in the task that lands the line it defends
+
+Operator decision (2026-11-29T00:00:14Z): Merge PR #50 as it stands (operator: 'proceed and merge', after the PR-gate handover). The stage ratifications listed in the PR are not reversed — ci is green on the final head, C1 to C10 are answered in the PR body and C8 read fra1; the stale deletion-test wording in PLAN.md and TECH-SPEC.md, the DPA note's history and the sign-in redirect were named at the gate and stay open follow-ups
