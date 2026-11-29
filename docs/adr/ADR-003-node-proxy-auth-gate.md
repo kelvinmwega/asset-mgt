@@ -1,6 +1,6 @@
 # ADR-003 — Auth gate on the Node proxy; env carve-out retired; Node major bounded at 26
 
-- **Status:** proposed. It is accepted when US-001 (`next16-dependency-refresh`) merges. The operator approved the design on 2026-11-28 (gate 1).
+- **Status:** accepted, by the merge of US-001 (`next16-dependency-refresh`), which implements it. Proposed 2026-11-28, when the operator approved the design (gate 1).
 - **Date:** 2026-11-28
 - **Tier:** T3: the auth gate's runtime and secret path, PII residency, and the supply chain.
   - Advisor ruling, 2026-11-28: **GO-WITH-CONDITIONS**, G1 and S1, conditions C1–C10. C10 was later overruled by the operator, 2026-11-28; see Conditions.
@@ -23,7 +23,7 @@ Next 16 deprecates both the `middleware` file convention and the Edge runtime. `
 
 Two settled rules rested on the edge:
 
-- **The env carve-out.** CLAUDE.md §Env chokepoint allowed a literal `process.env.AUTH_SECRET` read in `src/middleware.ts`, the codebase's only inline read of required config. The reason was that the edge could not host `env()`, which imports `server-only` and zod-parses all of `process.env`.
+- **The env carve-out.** CLAUDE.md §Env chokepoint allowed a literal `process.env.AUTH_SECRET` read in `src/middleware.ts`, the app's only inline read of required config. The reason was that the edge could not host `env()`, which imports `server-only` and zod-parses all of `process.env`.
 - **The Node version.** `engines.node: ">=22"` was read as "Node 22". But Vercel maps an open range to its newest major. So production has very likely been running Node 26, while CI (`.nvmrc` = 22) tested 22.
 
 ## Decision
@@ -32,7 +32,8 @@ Two settled rules rested on the edge:
    - The matcher literal stays byte-identical.
    - The lazy `NextAuth(() => …)` factory lives in a separate, Prisma-free `src/auth.proxy.ts`.
 2. **The secret.** That factory reads `AUTH_SECRET` through `env()`.
-   - CLAUDE.md's second carve-out is retired, and `env()` is again the only read path for required config, with no exceptions.
+   - CLAUDE.md's second carve-out is retired, and `env()` is again the only read path for required config in the app (everything Next builds, under `src/`), with no exceptions.
+   - The CLIs under `scripts/` run outside Next and keep reading their own variables from `process.env`, because `env()` parses the app's auth variables, which no CLI has any business requiring. This record does not change them.
    - Reintroducing edge middleware does not bring the carve-out back. That would need a new ruling.
 3. **The Node major.** We will bound it at `26.x` in four places: `.nvmrc`, `engines.node`, the `@types/node` caret major and CI.
 
@@ -60,7 +61,7 @@ The advisor's concern is carried under Consequences, not withdrawn.
 ## Consequences
 
 - **Positive:**
-  - There is one env chokepoint with no exceptions. The rule an engineer must remember shrinks to "go through `env()`".
+  - The app has one env chokepoint with no exceptions. The rule an engineer must remember in `src/` shrinks to "go through `env()`".
   - The gate leaves both deprecated surfaces and the Edge-only class of advisories.
   - CI boots the gate and exercises its code path for the first time (C4).
   - CI tests the Node major that production runs (C9).

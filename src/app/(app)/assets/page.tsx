@@ -181,7 +181,7 @@ const filterSchema = z.object({
   // OFFSET. That is ZOD 4 behaviour specifically and worth naming, because
   // zod 3's `.int()` was a bare Number.isInteger check that let unsafe
   // integers through — a review read this comment against the zod 3 rule and
-  // called it wrong (PR #17). Verified against zod 4.4.3: the oversized string
+  // called it wrong (PR #17). Verified against zod 4.6.7: the oversized string
   // above fails with `{ code: "too_big", origin: "int", maximum:
   // 9007199254740991 }`, and "1e400" fails as invalid_type once it coerces to
   // Infinity. A zod major bump is the thing that would quietly falsify this;

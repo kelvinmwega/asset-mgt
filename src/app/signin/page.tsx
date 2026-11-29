@@ -5,7 +5,7 @@ import { requestSignIn } from "./actions";
 import { SENT_MESSAGE, SignInForm } from "./sign-in-form";
 
 /**
- * The only public page (middleware matcher exclusion). Auth.js redirects land
+ * A public page (a proxy matcher exclusion). Auth.js redirects land
  * here too: verifyRequest → ?sent=1, every error → ?error=… — the error copy
  * stays generic (one line for all error codes) because the default Auth.js
  * pages are an enumeration oracle and distinct copy would reopen it.

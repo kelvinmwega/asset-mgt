@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
  * Matching is prefix-based with a boundary check, not `startsWith` alone:
  * `/assets` must light up on `/assets/new` and `/assets/[id]`, but a future
  * `/assets-archive` route must NOT light it up. Same class of bug as the
- * middleware matcher's anchored exclusions (LEARNINGS §Next.js).
+ * proxy matcher's anchored exclusions (LEARNINGS §Next.js).
  */
 export function NavLink({
   href,

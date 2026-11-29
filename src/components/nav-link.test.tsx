@@ -36,8 +36,8 @@ describe("NavLink", () => {
 
   // The reason this is a boundary check and not a bare startsWith. A sibling
   // route sharing a prefix must NOT light up the parent — the same failure
-  // class as the middleware matcher's anchored exclusions, where /signin-foo
-  // shipped public because the prefix matched (LEARNINGS §Next.js).
+  // class as the proxy matcher's anchored exclusions, which exist because
+  // /signin-foo once shipped public on a prefix match (LEARNINGS §Next.js).
   it.each(["/assets-archive", "/assetsomething"])(
     "does not claim the prefix-sharing sibling %s",
     (at) => {

@@ -20,13 +20,13 @@ laptop, and since when?_
 
 ## Stack
 
-Next.js 15 (App Router, dynamic SSR) · Prisma 6 + Postgres 17 · Auth.js v5
+Next.js 16 (App Router, dynamic SSR) · Prisma 6 + Postgres 17 · Auth.js v5
 (Resend magic links, JWT sessions) · Tailwind v4 + shadcn/ui · Vitest ·
 deployed on Vercel + Neon.
 
 ## Quickstart
 
-Prereqs: Node 22 (`.nvmrc`), pnpm (version pinned in `package.json`
+Prereqs: Node 26 (`.nvmrc`), pnpm (version pinned in `package.json`
 `packageManager`), Docker.
 
 ```sh
@@ -39,9 +39,9 @@ pnpm db:seed:reference       # categories + sites — an asset needs a category
 pnpm dev                     # http://localhost:3000
 ```
 
-Everything is auth-gated (deny-by-default middleware); `/signin` is the only
-public page. Sign in with the email you seeded — in dev the magic link needs a
-Resend key in `.env`.
+Every page except the landing page at `/` and `/signin` is behind a
+deny-by-default auth gate (`src/proxy.ts`). Sign in with the email you seeded —
+in dev the magic link needs a Resend key in `.env`.
 
 ## Scripts
 
@@ -56,8 +56,9 @@ Resend key in `.env`.
 | `pnpm format`                                             | Prettier over the repo                                                                               |
 
 CI runs lint, typecheck, the full test suite against a Postgres 17 service
-container, and an env-free build — `pnpm build` must always succeed with no
-env vars set, because required config is read lazily through `src/lib/env.ts`.
+container and an env-free build, then boots that build to check its auth gate
+— `pnpm build` must always succeed with no env vars set, because required
+config is read lazily through `src/lib/env.ts`.
 
 ## Digging deeper
 
@@ -67,6 +68,8 @@ The interesting decisions live in [`docs/`](docs/):
 - [ADR-001](docs/adr/ADR-001-vercel-neon-stack.md) — why Vercel + Neon
 - [ADR-002](docs/adr/ADR-002-build-gated-migrations.md) — migrations run in
   the production build, gated on `main`
+- [ADR-003](docs/adr/ADR-003-node-proxy-auth-gate.md) — the auth gate on the
+  Node proxy, and one bounded Node major; it amends ADR-001
 - [Runbooks](docs/RUNBOOK.md) — provisioning, the import cutover, data
   integrity checks, and recovering a failed migration
 

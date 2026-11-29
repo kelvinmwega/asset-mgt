@@ -111,7 +111,7 @@ shipped, the dashboard did not).
   worker over the dynamic app.
 - `AssetEvent` and `UserEvent` are append-only. No update, no delete, ever.
 - `requireRole(...)` is the first statement of every mutating action and route
-  handler. Middleware authenticates; it never authorises. Roles come from the
+  handler. The proxy authenticates; it never authorises. Roles come from the
   database, never from the JWT.
 - `AssetEvent.notes` is operator-typed free text visible to all four roles,
   including `STAFF_RO`. It is deliberately **not searchable**, and the register's

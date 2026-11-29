@@ -142,6 +142,34 @@ is ever transferred again (the 2026 transfer silently dropped all protection).
   every workflow declares its own `permissions:` block, so nothing relies on
   the write default.
 
+## Dependency overrides
+
+`pnpm.overrides` in `package.json` moves a transitive dependency off a version
+an advisory flags when the package that requests it will not move. Each value
+is a caret range, `^x.y.z`, so its floor is `x.y.z` and its ceiling the first
+release the caret refuses (`<4.0.0` for `^3.22.5`, `<0.36.0` for `^0.35.3`).
+An exact pin freezes whatever version the next advisory flags, which is
+how PR #41's `sharp@<0.35.0 → 0.35.3` came to pin the very release two alerts
+named; an open range, `>=x.y.z`, has no ceiling and adopts an unreviewed major
+at the next install. `test/repo-config.test.ts` (I3) fails when an override
+and its row below disagree.
+
+Re-derive the overrides from `pnpm-lock.yaml`, never from `package.json`,
+whenever the tree moves: an override whose requesters all resolve outside its
+key's range without it (at or above the version its `<x.y.z` selector names,
+the advisory's first patched release) is deleted with its row, and `pnpm audit`
+on the resulting lockfile confirms the call. The floor is not that test: a
+requester may resolve below the floor and still fall outside the key, and then
+the override is inert and goes. When the stale version is a peer pnpm
+installed itself, the fix is a direct dependency, not an override, because
+`pnpm update` does not move an auto-installed peer; that is why `vite`, a
+required peer of `vitest`, is a direct devDependency.
+
+| Override              | Advisory                                                                                                                           | Floor    | Ceiling  | Remove when                                                                                                                                                           |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | -------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `deepmerge-ts@<8.0.0` | [GHSA-ggr8-5vv4-36mx](https://github.com/advisories/GHSA-ggr8-5vv4-36mx), high: stack exhaustion merging recursive object graphs   | `8.0.2`  | `<9.0.0` | `@prisma/config` itself requests `deepmerge-ts` 8 or later. 6.19.3 pins 7.1.5 and 7.10.1 pins 8.0.2 (registry, 2026-11-28), so the Prisma 7 upgrade (#48) retires it. |
+| `effect@<3.22.1`      | [GHSA-7589-6fvf-x4pw](https://github.com/advisories/GHSA-7589-6fvf-x4pw), high: ReDoS in `Schema.TemplateLiteral`'s compiled regex | `3.22.5` | `<4.0.0` | `@prisma/config` itself requests `effect` 3.22.1 or later. 6.19.3 pins 3.21.0 and 7.10.1 still pins 3.20.0 (registry, 2026-11-28), so #48 alone does not retire it.   |
+
 ## Runbook — legacy register cutover (AM-04)
 
 The migration import. **Read this before running it against production**: it

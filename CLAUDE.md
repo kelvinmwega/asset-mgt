@@ -1,11 +1,12 @@
 # CLAUDE.md — asset-mgt
 
 Self-hosted IT asset register (replaced a legacy SaaS register). Design: `docs/DESIGN.md` ·
-ADR: `docs/adr/ADR-001-vercel-neon-stack.md` · Stories: `docs/intake/asset-mgt/PRD.md`.
+ADRs: `docs/adr/` (ADR-003 amends ADR-001's stack and governs where they
+disagree) · Stories: `docs/intake/asset-mgt/PRD.md`.
 
 ## Non-negotiables
 
-- **Rendering mode: dynamic SSR.** Next.js 15 App Router, `force-dynamic` at the
+- **Rendering mode: dynamic SSR.** Next.js 16 App Router, `force-dynamic` at the
   root layout. NEVER `output: 'export'`; the later PWA (AM-06) is a manifest +
   service worker over the dynamic app.
 - **Deploy target:** Vercel serverless functions pinned to `fra1`
@@ -18,35 +19,42 @@ ADR: `docs/adr/ADR-001-vercel-neon-stack.md` · Stories: `docs/intake/asset-mgt/
   module top level anywhere — `pnpm build` must succeed with zero env
   populated (CI proves this every run). Optional Vercel platform metadata may
   be read inline with a null fallback.
-  **The edge runtime does not share this chokepoint, and this is a second
-  carve-out, not an instance of the first.** The metadata carve-out above
-  covers _optional_ platform values with a null fallback; `AUTH_SECRET` is
-  _required_ config with no safe fallback, so the rule is amended rather than
-  stretched. `env()` imports `server-only` — and zod-parses the whole of
-  `process.env`, demanding `DATABASE_URL` and `AUTH_RESEND_KEY` the edge has
-  no business requiring — so `src/middleware.ts` cannot use it.
-  `src/middleware.ts`'s `AUTH_SECRET` is therefore **the single permitted
-  inline read of required config in the codebase**, and it must be a literal
-  static `process.env.AUTH_SECRET` (no destructuring, no computed key, no
-  spreading `process.env`: only statically analysable references survive into
-  an edge bundle), read at request time, with no fallback and a loud throw
-  when absent. That asymmetry is the trap: middleware is the one file where
-  "go through `env()`" is the wrong answer.
-  Both auth entrypoints must use the lazy `NextAuth(() => …)` factory form.
-  The object form calls `setEnvDefaults` immediately, doing
-  `config.secret ??= process.env.AUTH_SECRET` at module scope — read once per
-  edge isolate at module evaluation, with the result (`undefined` included)
-  cached on the shared `authConfig` object for that isolate's life. The
-  callback defers it to request time, which is also what keeps the env-free
-  build passing. A secret that fails to reach middleware produces no session
-  at all and bounces every user to /signin, which looks exactly like broken
-  sign-in (issue #14).
+  **Required config in the app (everything Next builds, under `src/`) has no
+  exception: it is read through `env()`, the auth gate included.** The CLIs
+  under `scripts/` are not the app and read their own variables from
+  `process.env`, because `env()` parses the app's auth variables
+  (`AUTH_SECRET`, `AUTH_RESEND_KEY`, `AUTH_EMAIL_FROM`), which no CLI has any
+  business requiring: `db:import`, `db:seed` and `db:seed:reference` read
+  theirs inside `main()` at call time, and `migrate-if-production.sh` reads
+  `MIGRATE_DATABASE_URL` and `DATABASE_URL` from the build shell, which
+  `scripts/vercel-build.sh` runs before `next build`. Do not route a CLI
+  through `env()`: it would then refuse to run without the app's auth
+  secrets. The gate is `src/proxy.ts` on the Node runtime, and its secret
+  arrives as `env().AUTH_SECRET` through `proxyAuthConfig()` in
+  `src/auth.proxy.ts` (ADR-003). The edge-runtime carve-out that once allowed
+  a literal `process.env.AUTH_SECRET` in `src/middleware.ts`, because the edge
+  could not host `env()`, is retired; reintroducing edge middleware does not
+  bring it back — that needs a new ruling. There is no fallback secret, so a
+  missing required variable makes gated routes 500 rather than signing
+  sessions with a known value or going anonymous (ADR-003, Consequences);
+  `pnpm gate:smoke` in CI boots with `AUTH_SECRET` empty and asserts a 5xx.
+  Both auth entrypoints must use the lazy `NextAuth(() => …)` factory form:
+  `NextAuth(authOptions)` in `src/auth.ts` and `NextAuth(proxyAuthConfig)` in
+  `src/proxy.ts` pass the function, never its result. The object form calls
+  `setEnvDefaults` immediately, doing `config.secret ??= process.env.AUTH_SECRET`
+  at module scope — read once at module evaluation, with the result
+  (`undefined` included) kept for the process's life. The callback defers it
+  to request time, which is also what keeps the env-free build passing;
+  `src/proxy.test.ts` asserts the proxy's form. Under the object form, a
+  secret that never reached the old edge gate produced no session at all and
+  bounced every user to /signin, which looked exactly like broken sign-in
+  (issue #14).
 - **Authorisation:** `await requireRole(...)` (`src/lib/authz.ts`) is the FIRST
-  statement of every mutating server action and route handler. Middleware
-  (`src/middleware.ts`, edge-safe `src/auth.config.ts`, deny-by-default
-  matcher) only authenticates; roles are always read from the DB, never from
-  the JWT. Sessions are JWT. No open signup — users are provisioned, never
-  self-registered.
+  statement of every mutating server action and route handler. The proxy
+  (`src/proxy.ts` on the Node runtime, Prisma-free `src/auth.config.ts`,
+  deny-by-default matcher) only authenticates; roles are always read from the
+  DB, never from the JWT. Sessions are JWT. No open signup — users are
+  provisioned, never self-registered.
 - **`AssetEvent` and `UserEvent` are append-only.** Never write an update or
   delete against either, in code or SQL. Corrections are new events, and the
   audit insert happens in the same transaction as the mutation it records
@@ -207,14 +215,18 @@ ADR: `docs/adr/ADR-001-vercel-neon-stack.md` · Stories: `docs/intake/asset-mgt/
 - **Prisma:** client comes from `getDb()` in `src/lib/db.ts` — lazy-init
   `globalThis` singleton, plain instance, never a JS Proxy wrapper. Prisma is
   pinned to major 6.
-- **Versions:** pnpm (pinned via `packageManager`), Node 22 (`.nvmrc` +
-  `engines`), Postgres major 17 (compose + CI + backup — keep in sync with the
-  Neon project).
+- **Versions:** pnpm (pinned via `packageManager`); Node 26, one bounded
+  major in `.nvmrc`, `engines.node` (`26.x`, never an open range: Vercel
+  resolves one to its newest major), the `@types/node` caret major and CI
+  (which reads `.nvmrc`), moved together and held together by
+  `test/repo-config.test.ts` (ADR-003); Postgres major 17 (compose + CI +
+  backup — keep in sync with the Neon project).
 
 ## Process
 
 - Conventional commits. CI (`ci` check: lint, typecheck, tests incl. real-DB,
-  env-free build) is the required check on `main`.
+  env-free build, then the compiled-matcher probe and the gate smoke against
+  that build) is the required check on `main`.
 - Security-touching work (auth, PII, deletion) floors at Tier 3 — advisor
   review before merge. First story: AM-01.
 - **What satisfies the T3 gate.** A ruling from the `advisor` agent obtained

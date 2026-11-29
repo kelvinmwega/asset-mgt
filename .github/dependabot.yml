@@ -1,0 +1,15 @@
+# Version updates for the SHA-pinned Actions in .github/workflows: a pin
+# never moves by itself, so this is what keeps them current. npm is not
+# listed because its security updates are on in the repository settings and
+# version updates for it are a separate decision (TECH-SPEC
+# next16-dependency-refresh § 9).
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      github-actions:
+        patterns:
+          - "*"

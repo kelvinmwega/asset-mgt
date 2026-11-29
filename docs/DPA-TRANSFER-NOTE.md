@@ -110,6 +110,12 @@ review is implied.
 | Neon      | Postgres database                          | `eu-central-1` — Frankfurt, Germany (EU) |
 | Resend    | Auth email (magic links)                   | United States (email delivery)           |
 
+The sign-in gate (`src/proxy.ts`) is one of those serverless functions, so it
+decrypts the session token in `fra1` as well. Read from Vercel's own listing
+of the US-001 preview deployment on 2026-11-28: the gate's function is
+deployed to `fra1` only. Engineering change of 2026-11-28 (US-001, advisor
+condition C8); no legal review is implied.
+
 Storage and processing outside Kenya constitute a **transfer of personal data
 outside Kenya** under **sections 48–49 of the Data Protection Act, 2019**.
 
